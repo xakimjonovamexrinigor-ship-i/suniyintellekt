@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Lavender AI Camera</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest"></script>
+<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest"></script>
+
+<style>
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: Arial, sans-serif;
+  background: linear-gradient(135deg, #cbb4e3, #9f86c0);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.container {
+  width: 95%;
+  max-width: 420px;
+  background: rgba(255,255,255,0.3);
+  backdrop-filter: blur(10px);
+  border-radius: 20px;
+  padding: 20px;
+  text-align: center;
+}
+
+#webcam-container canvas {
+  width: 100%;
+  border-radius: 15px;
+}
+
+.bar {
+  background: rgba(255,255,255,0.4);
+  border-radius: 10px;
+  margin: 8px 0;
+  overflow: hidden;
+}
+
+.bar span {
+  display: block;
+  height: 26px;
+  line-height: 26px;
+  padding-left: 10px;
+  background: #b57edc;
+  color: white;
+  font-size: 14px;
+}
+
+.bar.top span {
+  background: linear-gradient(90deg, #7b2cbf, #c77dff);
+  font-weight: bold;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+  <h2>🌸 Lavender AI</h2>
+  <p>Kamera avtomatik ishlaydi</p>
+
+  <div id="webcam-container"></div>
+  <div id="label-container"></div>
+</div>
+
+<script>
+const URL = "https://teachablemachine.withgoogle.com/models/H917sguDV/";
+
+let model, webcam, maxPredictions;
+
+async function init() {
+  const modelURL = URL + "model.json";
+  const metadataURL = URL + "metadata.json";
+
+  model = await tmImage.load(modelURL, metadataURL);
+  maxPredictions = model.getTotalClasses();
+
+  webcam = new tmImage.Webcam(320, 320, true);
+  await webcam.setup();
+  await webcam.play();
+  window.requestAnimationFrame(loop);
+
+  document.getElementById("webcam-container").appendChild(webcam.canvas);
+}
+
+async function loop() {
+  webcam.update();
+  await predict();
+  requestAnimationFrame(loop);
+}
+
+async function predict() {
+  const prediction = await model.predict(webcam.canvas);
+  const container = document.getElementById("label-container");
+  container.innerHTML = "";
+
+  const maxProb = Math.max(...prediction.map(p => p.probability));
+
+  prediction.forEach(p => {
+    const percent = Math.round(p.probability * 100);
+    const top = p.probability === maxProb;
+
+    container.innerHTML += `
+      <div class="bar ${top ? 'top' : ''}">
+        <span style="width:${percent}%">
+          ${p.className} — ${percent}%
+        </span>
+      </div>
+    `;
+  });
+}
+
+init();
+</script>
+</body>
+</html>
